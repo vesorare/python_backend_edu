@@ -18,19 +18,19 @@ class Task:
     done: bool = False
     priority: Priority = Priority.MEDIUM
     tags: list[str] = field(default_factory=list)
-    
+
     def __post_init__(self) -> None:
         if not self.title.strip():
-            raise ValueError
-        
+            raise ValueError("Empty task")
+        self.priority = Priority(self.priority)
+
+
 def filter_tasks(tasks: list[Task], predicate: Callable[[Task], bool]) -> list[Task]:
     result: list[Task] = []
     for task in tasks:
         if predicate(task):
             result.append(task)
     return result
-        
-    
 
 
 default_file = Path("data/typed_data/tasks.json")
@@ -52,7 +52,9 @@ def load_tasks(file_path: Path = default_file) -> list[Task]:
         return []
 
 
-def add_task(title: str, priority: Priority = Priority.MEDIUM, file_path: Path = default_file) -> Task:
+def add_task(
+    title: str, priority: Priority = Priority.MEDIUM, file_path: Path = default_file
+) -> Task:
     loaded_tasks = load_tasks(file_path)
 
     if not loaded_tasks:
@@ -86,12 +88,11 @@ def complete_task(task_id: int, file_path: Path = default_file) -> bool:
 
 
 if __name__ == "__main__":
-    tasks = [
-        {"id": 1, "title": "Повторить файлы", "done": False, "priority": Priority.LOW},
-        {"id": 2, "title": "Изучить типизацию", "done": False, "priority": Priority.HIGH},
-    ]
 
-    dataclass_tasks = [Task(**item) for item in tasks]
+    dataclass_tasks = [
+        Task(id=1, title="Повторить файлы", priority=Priority.LOW),
+        Task(id=2, title="Изучить типизацию", priority=Priority.HIGH),
+    ]
 
     save_tasks(dataclass_tasks, default_file)
     print(load_tasks(default_file))
@@ -101,12 +102,14 @@ if __name__ == "__main__":
 
     complete_task(3, file_path=default_file)
     print(load_tasks(default_file))
-    
+
     add_task("123", file_path=default_file)
     print(load_tasks(default_file))
-    
+
     print(find_task(1))
     print(find_task(9))
-    
-    filtered_tasks = filter_tasks(load_tasks(), lambda t: not t.done and t.priority == Priority.HIGH)
+
+    filtered_tasks = filter_tasks(
+        load_tasks(), lambda t: not t.done and t.priority == Priority.HIGH
+    )
     print("filtered:", filtered_tasks)
